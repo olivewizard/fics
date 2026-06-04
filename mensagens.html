@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>App Mensagens - Iframe</title>
+<style>
+  :root{
+    --bg:#f0f2f5; --phone-bg:#111; --screen:#e9edf0; --me:#dcf8c6; --them:#fff;
+    --width:360px; --height:720px;
+  }
+  html,body{height:100%;margin:0;font-family:system-ui,Segoe UI,Roboto,Arial;background:transparent}
+  .wrap{display:flex;align-items:center;justify-content:center;height:100%;padding:20px;box-sizing:border-box}
+  .phone{
+    width:var(--width); height:var(--height); border-radius:28px; background:var(--phone-bg);
+    box-shadow:0 20px 40px rgba(0,0,0,.35); padding:18px; box-sizing:border-box;
+    transform-origin:center; /* permite escala se quiser */
+  }
+  .screen{
+    background:var(--screen); height:100%; border-radius:18px; padding:14px; overflow:auto;
+    display:flex; flex-direction:column; gap:12px; box-sizing:border-box;
+  }
+  .bubble{max-width:78%; padding:10px 12px; border-radius:14px; position:relative; cursor:pointer; transition:transform .18s,box-shadow .18s; box-shadow:0 1px 0 rgba(0,0,0,.06)}
+  .bubble:active{transform:scale(.995)}
+  .from-me{margin-left:auto;background:var(--me)}
+  .from-them{margin-right:auto;background:var(--them)}
+  .small{width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .full{white-space:normal}
+  .typing{width:64px;height:22px;border-radius:12px;background:rgba(0,0,0,.06);display:flex;align-items:center;gap:6px;padding:6px}
+  .dot{width:6px;height:6px;background:#999;border-radius:50%;opacity:.2;animation:blink 1s infinite}
+  .dot:nth-child(2){animation-delay:.15s}
+  .dot:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%{opacity:.2}50%{opacity:1}100%{opacity:.2}}
+  .reveal span{display:inline-block;opacity:0;transform:translateY(6px);transition:opacity .12s,transform .12s}
+  /* Responsividade interna: escala do "telefone" para telas pequenas do iframe */
+  @media (max-width:380px){
+    .phone{transform:scale(calc( (100vw - 40px) / var(--width) )); transform-origin:top center}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone" role="application" aria-label="simulador de mensagens">
+    <div class="screen" id="screen">
+      <div class="bubble from-them small" data-full="Oi. Achei seu endereço por engano. Quer dividir o quarto? Clique para ler." onclick="openBubble(this)">
+        Oi. Achei seu endereço...
+      </div>
+      <div class="bubble from-me small" onclick="openBubble(this)" data-full="Oi! Que sorte — sim, me interessa. Quando você chega?">
+        Oi! Que sorte...
+      </div>
+      <div class="bubble from-them small" onclick="openBubble(this)" data-full="Chego na sexta à noite. Levo só uma mala. A gente combina os detalhes depois.">
+        Chego na sexta...
+      </div>
+      <div id="typingArea" style="display:none" class="typing" aria-hidden="true"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Função de revelar texto letra-a-letra com indicador de digitação */
+function openBubble(el){
+  const full = el.getAttribute('data-full') || el.textContent;
+  if(el.classList.contains('full')){
+    el.classList.remove('full'); el.classList.add('small');
+    el.textContent = full.slice(0,18) + (full.length>18 ? '...' : '');
+    return;
+  }
+  const typing = document.getElementById('typingArea');
+  typing.style.display = 'flex';
+  // tempo aleatório para parecer natural
+  const delay = 600 + Math.random()*700;
+  setTimeout(()=>{
+    typing.style.display = 'none';
+    el.classList.remove('small'); el.classList.add('full'); el.innerHTML = '';
+    const container = document.createElement('div'); container.className = 'reveal';
+    for(let i=0;i<full.length;i++){
+      const s = document.createElement('span'); s.textContent = full[i];
+      s.style.transitionDelay = (i*28)+'ms';
+      container.appendChild(s);
+    }
+    el.appendChild(container);
+    requestAnimationFrame(()=>{ container.querySelectorAll('span').forEach(sp=>{ sp.style.opacity=1; sp.style.transform='translateY(0)'; }); });
+    // rolar para o final para garantir visibilidade
+    setTimeout(()=>{ el.scrollIntoView({behavior:'smooth', block:'nearest'}); }, full.length*28/2);
+  }, delay);
+}
+
+/* Acessibilidade: permitir abrir com Enter/Space */
+document.querySelectorAll('.bubble').forEach(b=>{
+  b.setAttribute('tabindex','0');
+  b.addEventListener('keydown', e=>{
+    if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBubble(b); }
+  });
+});
+</script>
+</body>
+</html>
